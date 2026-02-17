@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Star Wars - Galaktika Sõda</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #000011;
+            color: #FFD700;
+            font-family: 'Arial Black', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            overflow: hidden;
+        }
+
+        .stars {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .star {
+            position: absolute;
+            width: 2px;
+            height: 2px;
+            background: white;
+            border-radius: 50%;
+        }
+
+        h1 {
+            font-size: 32px;
+            text-shadow: 0 0 20px #FFD700, 0 0 40px #FF6B00;
+            margin-bottom: 5px;
+            z-index: 10;
+            position: relative;
+        }
+
+        .subtitle {
+            font-size: 14px;
+            color: #FFD700;
+            text-shadow: 0 0 10px #FFD700;
+            margin-bottom: 15px;
+            z-index: 10;
+            position: relative;
+        }
+
+        #gameContainer {
+            position: relative;
+            width: 700px;
+            height: 500px;
+            background: radial-gradient(ellipse at 50% 0%, #1a0033 0%, #000011 100%);
+            border: 3px solid #FFD700;
+            box-shadow: 0 0 30px #FFD700, inset 0 0 30px rgba(255, 215, 0, 0.1);
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+        }
+
+        #gameInfo {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            display: flex;
+            justify-content: space-between;
+            font-size: 18px;
+            z-index: 100;
+            color: #FFD700;
+            text-shadow: 0 0 10px #FFD700;
+        }
+
+        #gameStatus {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            font-size: 32px;
+            color: #FF0000;
+            text-shadow: 0 0 20px #FF0000;
+            z-index: 200;
+            display: none;
+            pointer-events: none;
+        }
+
+        .controls {
+            color: #FFD700;
+            text-align: center;
+            z-index: 10;
+            position: relative;
+            font-size: 13px;
+            line-height: 1.3;
+        }
+
+        button {
+            margin-top: 8px;
+            padding: 8px 20px;
+            font-size: 14px;
+            background: linear-gradient(45deg, #FFD700, #FF8C00);
+            color: #000;
+            border: 2px solid #FFD700;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+            box-shadow: 0 0 15px #FFD700;
+        }
+
+        button:hover {
+            background: linear-gradient(45deg, #FF8C00, #FFD700);
+            box-shadow: 0 0 25px #FF8C00;
+            transform: scale(1.05);
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        #shipSelection {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 17, 0.95);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        #shipSelection.hidden {
+            display: none;
+        }
+
+        .ship-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+            gap: 15px;
+            margin: 20px;
+            max-width: 600px;
+        }
+
+        .ship-card {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #FFD700;
+        }
+
+        .ship-card:hover {
+            background: rgba(255, 215, 0, 0.2);
+            box-shadow: 0 0 20px #FFD700;
+            transform: scale(1.05);
+        }
+
+        .ship-card h3 {
+            margin-bottom: 8px;
+            font-size: 16px;
+        }
+
+        .ship-card p {
+            font-size: 11px;
+            margin: 4px 0;
+            color: #FFFF99;
+        }
+
+        .ship-emoji {
+            font-size: 35px;
+            margin-bottom: 8px;
+        }
+
+        #upgradeSelection {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 17, 0.98);
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        #upgradeSelection.active {
+            display: flex;
+        }
+
+        .upgrade-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 150px);
+            gap: 15px;
+            margin: 20px;
+        }
+
+        .upgrade-card {
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid #FFD700;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            color: #FFD700;
+        }
+
+        .upgrade-card:hover {
+            background: rgba(255, 215, 0, 0.25);
+            box-shadow: 0 0 25px #FFD700;
+            transform: scale(1.08);
+        }
+
+        .upgrade-card h4 {
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .upgrade-card p {
+            font-size: 11px;
+            color: #FFFF99;
+        }
+
+        .upgrade-emoji {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="stars" id="starfield"></div>
+
+    <div id="shipSelection">
+        <h1 style="margin-bottom: 20px;">⭐ Vali Oma Laev ⭐</h1>
+        <div style="margin-bottom:12px;">
+            <button id="modeNormal" onclick="setMode('normal')">Tavaline</button>
+            <button id="modeEndless" onclick="setMode('endless')">Lõputu</button>
+        </div>
+        <div class="ship-grid" id="shipGrid"></div>
+    </div>
+
+    <div id="upgradeSelection">
+        <h2 style="color: #FFD700; margin-bottom: 20px;">⬆️ UPGRADE SAADAVAL! ⬆️</h2>
+        <div class="upgrade-grid" id="upgradeGrid"></div>
+    </div>
+
+    <h1>⭐ STAR WARS ⭐</h1>
+    <p class="subtitle">Galaktika Sõda - Taasistutamise Võitlus</p>
+
+    <div id="gameContainer">
+        <canvas id="gameCanvas"></canvas>
+        <div id="gameInfo">
+            <div>⚔️ Laev: <span id="shipName">X-Wing</span></div>
+            <div>🏆 Skoor: <span id="score">0</span></div>
+            <div>❤️ Elu: <span id="health">100</span></div>
+            <div>🔁 Režiim: <span id="gameMode">Tavaline</span></div>
+        </div>
+        <div id="gameStatus"></div>
+    </div>
+
+    <div class="controls">
+        <p>← → - Liikumine | SPACE - Lasu | P - Pausi</p>
+        <p>Hävita Impeeriumi lahingulaevu ja võida võitlus!</p>
+    </div>
+
+    <button onclick="location.reload()">Uus Mäng</button>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        canvas.width = 700;
+        canvas.height = 500;
+
+        function createStarfield() {
+            const starfieldDiv = document.getElementById('starfield');
+            for (let i = 0; i < 200; i++) {
+                const star = document.createElement('div');
+                star.className = 'star';
+                star.style.left = Math.random() * 100 + '%';
+                star.style.top = Math.random() * 100 + '%';
+                star.style.opacity = Math.random();
+                star.style.animation = `twinkle ${2 + Math.random() * 3}s infinite`;
+                starfieldDiv.appendChild(star);
+            }
+        }
+
+        createStarfield();
+
+        // Laevade andmed
+        const ships = [
+            {
+                name: 'X-Wing',
+                emoji: '✈️',
+                speed: 10,
+                health: 150,
+                damage: 2,
+                description: 'Tasakaalustatud\nKiirus: 10 | Tervis: 150'
+            },
+            {
+                name: 'Y-Wing',
+                emoji: '🛸',
+                speed: 6,
+                health: 200,
+                damage: 3,
+                description: 'Pommitaja\nKiirus: 6 | Tervis: 200'
+            },
+            {
+                name: 'B-Wing',
+                emoji: '🔱',
+                speed: 7,
+                health: 220,
+                damage: 3,
+                description: 'Sõjalaev\nKiirus: 7 | Tervis: 220'
+            },
+            {
+                name: 'U-Wing',
+                emoji: '🚀',
+                speed: 9,
+                health: 140,
+                damage: 2,
+                description: 'Transpordibombija\nKiirus: 9 | Tervis: 140'
+            }
+        ];
+
+        const upgrades = [
+            {
+                id: 'health20',
+                name: '+20 Tervis',
+                emoji: '❤️',
+                effect: (p) => { p.health += 20; },
+                description: 'Suurenda elu 20 võrra'
+            },
+            {
+                id: 'damage+2',
+                name: '+2 Kahjustus',
+                emoji: '⚡',
+                effect: (p) => { p.damage += 2; },
+                description: 'Suurenda kahjustust 2 võrra'
+            },
+            {
+                id: 'speed+2',
+                name: '+2 Kiirus',
+                emoji: '🔥',
+                effect: (p) => { p.speed += 2; },
+                description: 'Suurenda kiirust 2 võrra'
+            },
+            {
+                id: 'critChance',
+                name: 'Kriitiline +5%',
+                emoji: '🎯',
+                effect: (p) => { p.critChance = Math.min((p.critChance || 0) + 0.05, 0.75); },
+                description: 'Suurenda kriitilise tabamuse tõenäosust +5%'
+            },
+            {
+                id: 'critMult',
+                name: 'Kriitiline x0.5',
+                emoji: '💥',
+                effect: (p) => { p.critMultiplier = (p.critMultiplier || 2) + 0.5; },
+                description: 'Suurenda kriitilise tabamuse kordajat +0.5'
+            },
+            {
+                id: 'doubleShot',
+                name: 'Topelt Lasud',
+                emoji: '🔁',
+                effect: (p) => { p.doubleShot = true; },
+                description: 'Lasu kaks kuuli korraga'
+            },
+            {
+                id: 'piercing',
+                name: 'Läbijõuline Kuul',
+                emoji: '🪓',
+                effect: (p) => { p.piercing = true; },
+                description: 'Kuul läbib vaenlasi (ei kao peale tabamust)'
+            },
+            {
+                id: 'lifesteal',
+                name: 'Eluimemine 10%',
+                emoji: '🩸',
+                effect: (p) => { p.lifeSteal = (p.lifeSteal || 0) + 0.1; },
+                description: 'Taastad osa tekitatud kahjustusest'
+            },
+            {
+                id: 'bulletSpeed',
+                name: 'Kuulikiirus +3',
+                emoji: '🏎️',
+                effect: (p) => { p.bulletSpeed = (p.bulletSpeed || 8) + 3; },
+                description: 'Kuulid liiguvad kiiremini'
+            },
+            {
+                id: 'scoreBoost',
+                name: 'Skoor x1.5',
+                emoji: '🏆',
+                effect: (p) => { p.scoreMultiplier = (p.scoreMultiplier || 1) * 1.5; },
+                description: 'Suurenda teenitavat skoori'
+            }
+        ];
+
+        let selectedShip = null;
+
+        function initializeShipSelection() {
+            const shipGrid = document.getElementById('shipGrid');
+            shipGrid.innerHTML = ships.map((ship, index) => `
+                <div class="ship-card" onclick="selectShip(${index})">
+                    <div class="ship-emoji">${ship.emoji}</div>
+                    <h3>${ship.name}</h3>
+                    <p>${ship.description}</p>
+                </div>
+            `).join('');
+        }
+
+        function selectShip(index) {
+            selectedShip = ships[index];
+            document.getElementById('shipSelection').classList.add('hidden');
+            startGame();
+        }
+
+        function showUpgradeSelection() {
+            gamePaused = true;
+            const upgradeGrid = document.getElementById('upgradeGrid');
+            // pick 3 random unique upgrades
+            const pool = [...upgrades];
+            const choices = [];
+            while (choices.length < 3 && pool.length > 0) {
+                const idx = Math.floor(Math.random() * pool.length);
+                choices.push(pool.splice(idx, 1)[0]);
+            }
+            window.currentUpgrades = choices;
+            upgradeGrid.innerHTML = choices.map((upgrade, index) => `
+                <div class="upgrade-card" onclick="selectUpgrade(${index})">
+                    <div class="upgrade-emoji">${upgrade.emoji}</div>
+                    <h3>${upgrade.name}</h3>
+                    <p>${upgrade.description}</p>
+                </div>
+            `).join('');
+            document.getElementById('upgradeSelection').classList.add('active');
+        }
+
+        function selectUpgrade(index) {
+            const chosen = (window.currentUpgrades || [])[index];
+            if (chosen && chosen.effect) chosen.effect(player);
+            document.getElementById('upgradeSelection').classList.remove('active');
+            // next upgrade comes later (small random to vary pacing)
+            nextUpgradeAt += 1500 + Math.floor(Math.random() * 1000);
+            gamePaused = false;
+        }
+
+        initializeShipSelection();
+
+        // Endless mode flag and mode selector
+        let endlessMode = false;
+
+        function setMode(mode) {
+            endlessMode = (mode === 'endless');
+            const normalBtn = document.getElementById('modeNormal');
+            const endlessBtn = document.getElementById('modeEndless');
+            if (normalBtn) normalBtn.style.opacity = endlessMode ? 0.6 : 1;
+            if (endlessBtn) endlessBtn.style.opacity = endlessMode ? 1 : 0.6;
+            const modeText = endlessMode ? 'Lõputu' : 'Tavaline';
+            const gm = document.getElementById('gameMode');
+            if (gm) gm.textContent = modeText;
+        }
+
+        // default
+        setMode('normal');
+
+        let player = {
+            x: canvas.width / 2 - 20,
+            y: canvas.height - 60,
+            width: 40,
+            height: 40,
+            speed: 10,
+            health: 150,
+            damage: 2,
+            name: 'X-Wing',
+            // critical hit and upgrade-related defaults
+            critChance: 0.10,
+            critMultiplier: 2,
+            bulletSpeed: 8,
+            doubleShot: false,
+            piercing: false,
+            lifeSteal: 0,
+            scoreMultiplier: 1
+        }; 
+
+        let bullets = [];
+        let enemies = [];
+        let score = 0;
+        let nextUpgradeAt = 1000;
+        let gameActive = true;
+        let gamePaused = false;
+        // Difficulty scaling
+        let startTime = null;
+        let elapsedTime = 0; // ms
+        let difficultyFactor = 1; // 1 = normal, increases over time
+
+        const keys = {};
+
+        window.addEventListener('keydown', (e) => {
+            keys[e.key.toLowerCase()] = true;
+            if (e.key.toLowerCase() === ' ') {
+                e.preventDefault();
+                shootBullet();
+            }
+            if (e.key.toLowerCase() === 'p') {
+                gamePaused = !gamePaused;
+            }
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key.toLowerCase()] = false;
+        });
+
+        class Bullet {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.width = 5;
+                this.height = 15;
+                this.speed = player.bulletSpeed || 8;
+            }
+            update() {
+                this.y -= this.speed;
+            }
+            draw() {
+                ctx.fillStyle = '#00FF00';
+                ctx.shadowColor = '#00FF00';
+                ctx.shadowBlur = 10;
+                ctx.fillRect(this.x, this.y, this.width, this.height);
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class Enemy {
+            constructor(difficulty = 1) {
+                this.width = 35;
+                this.height = 35;
+                this.x = Math.random() * (canvas.width - this.width);
+                this.y = -this.height;
+                // base speed scaled by difficulty (small random component)
+                this.speed = (1 + Math.random() * 1.2) * (1 + (difficulty - 1) * 0.4);
+                // scale health slowly with difficulty
+                this.health = 1 + Math.floor((difficulty - 1) * 0.5);
+            }
+            update() {
+                this.y += this.speed;
+            }
+            draw() {
+                ctx.fillStyle = '#FF0000';
+                ctx.shadowColor = '#FF0000';
+                ctx.shadowBlur = 15;
+                ctx.fillRect(this.x + 5, this.y + 10, 25, 20);
+                ctx.fillRect(this.x - 5, this.y + 12, 45, 8);
+                ctx.fillRect(this.x - 5, this.y + 20, 45, 8);
+                ctx.fillStyle = '#FFFF00';
+                ctx.fillRect(this.x + 12, this.y + 12, 6, 6);
+                ctx.fillRect(this.x + 12, this.y + 22, 6, 6);
+                ctx.shadowBlur = 0;
+            }
+            isDead() {
+                return this.health <= 0;
+            }
+        }
+
+        function shootBullet() {
+            if (gameActive && !gamePaused) {
+                if (player.doubleShot) {
+                    bullets.push(new Bullet(player.x + 8, player.y));
+                    bullets.push(new Bullet(player.x + player.width - 8 - 5, player.y));
+                } else {
+                    bullets.push(new Bullet(player.x + player.width / 2 - 2.5, player.y));
+                }
+            }
+        }
+
+        function spawnEnemy() {
+            // spawn probability and max enemies grow with difficulty
+            const baseProb = endlessMode ? 0.04 : 0.02;
+            const spawnProb = Math.min(baseProb * difficultyFactor, 0.5);
+            const baseMax = endlessMode ? 20 : 8;
+            const maxEnemies = baseMax + Math.floor((difficultyFactor - 1) * 10);
+            if (Math.random() < spawnProb && enemies.length < maxEnemies) {
+                enemies.push(new Enemy(difficultyFactor));
+            }
+        }
+
+        function updatePlayer() {
+            if (keys['arrowleft'] && player.x > 0) {
+                player.x -= player.speed;
+            }
+            if (keys['arrowright'] && player.x < canvas.width - player.width) {
+                player.x += player.speed;
+            }
+        }
+
+        function updateBullets() {
+            for (let i = bullets.length - 1; i >= 0; i--) {
+                bullets[i].update();
+                if (bullets[i].y < 0) {
+                    bullets.splice(i, 1);
+                    continue;
+                }
+                for (let j = enemies.length - 1; j >= 0; j--) {
+                    if (
+                        bullets[i].x < enemies[j].x + enemies[j].width &&
+                        bullets[i].x + bullets[i].width > enemies[j].x &&
+                        bullets[i].y < enemies[j].y + enemies[j].height &&
+                        bullets[i].y + bullets[i].height > enemies[j].y
+                    ) {
+                        // calculate damage with critical hit chance
+                        let baseDamage = player.damage;
+                        let isCrit = Math.random() < (player.critChance || 0);
+                        let totalDamage = Math.round(baseDamage * (isCrit ? (player.critMultiplier || 2) : 1));
+                        enemies[j].health -= totalDamage;
+                        // lifesteal
+                        if (player.lifeSteal && player.lifeSteal > 0) {
+                            player.health = Math.min(player.health + Math.round(totalDamage * player.lifeSteal), 9999);
+                        }
+                        // scoring (affected by crit and score multiplier)
+                        let points = Math.round(15 * (player.scoreMultiplier || 1));
+                        if (isCrit) points = Math.round(points * (player.critMultiplier || 1));
+                        score += points;
+                        if (enemies[j].isDead()) {
+                            score += Math.round(85 * (player.scoreMultiplier || 1));
+                        }
+                        // remove bullet unless piercing is active
+                        if (!player.piercing) {
+                            bullets.splice(i, 1);
+                        }
+                        break;
+                    }
+                }
+            }
+        }
+
+        function updateEnemies() {
+            for (let i = enemies.length - 1; i >= 0; i--) {
+                enemies[i].update();
+                if (
+                    enemies[i].x < player.x + player.width &&
+                    enemies[i].x + enemies[i].width > player.x &&
+                    enemies[i].y < player.y + player.height &&
+                    enemies[i].y + enemies[i].height > player.y
+                ) {
+                    player.health -= 10;
+                    enemies.splice(i, 1);
+                    continue;
+                }
+                if (enemies[i].y > canvas.height) {
+                    player.health -= 5;
+                    enemies.splice(i, 1);
+                }
+                if (enemies[i].isDead()) {
+                    enemies.splice(i, 1);
+                }
+            }
+        }
+
+        function drawPlayer() {
+            ctx.fillStyle = '#00FF00';
+            ctx.shadowColor = '#00FF00';
+            ctx.shadowBlur = 15;
+            ctx.fillRect(player.x + 15, player.y + 10, 10, 25);
+            ctx.fillRect(player.x, player.y + 12, 40, 8);
+            ctx.fillRect(player.x, player.y + 20, 40, 8);
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(player.x + 17, player.y + 12, 6, 6);
+            ctx.fillRect(player.x + 17, player.y + 22, 6, 6);
+            ctx.fillStyle = '#00FF00';
+            ctx.fillRect(player.x + 5, player.y, 6, 8);
+            ctx.fillRect(player.x + 29, player.y, 6, 8);
+            ctx.shadowBlur = 0;
+        }
+
+        function drawBullets() {
+            bullets.forEach(bullet => bullet.draw());
+        }
+
+        function drawEnemies() {
+            enemies.forEach(enemy => enemy.draw());
+        }
+
+        function drawBackground() {
+            ctx.fillStyle = 'rgba(0, 0, 50, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = 'rgba(255, 215, 0, 0.1)';
+            ctx.beginPath();
+            ctx.arc(700, 100, 80, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(255, 100, 0, 0.05)';
+            ctx.beginPath();
+            ctx.arc(150, 500, 60, 0, Math.PI * 2);
+            ctx.fill();
+        }
+
+        function checkGameOver() {
+            // Check for upgrade milestone
+            if (score >= nextUpgradeAt && !gamePaused) {
+                showUpgradeSelection();
+            }
+
+            if (player.health <= 0) {
+                gameActive = false;
+                document.getElementById('gameStatus').style.display = 'block';
+                document.getElementById('gameStatus').innerHTML = `
+                    ❌ LAHINGU LÕPP ❌<br>
+                    Skoor: ${score}<br>
+                    Impeeriumi võimul!
+                `;
+            }
+            if (!endlessMode && enemies.length === 0 && score > 5000) {
+                gameActive = false;
+                document.getElementById('gameStatus').style.display = 'block';
+                document.getElementById('gameStatus').innerHTML = `
+                    ✅ VÕIT! ✅<br>
+                    Skoor: ${score}<br>
+                    Jedi on võitnud!
+                `;
+            }
+        }
+
+        function draw() {
+            drawBackground();
+            drawBullets();
+            drawEnemies();
+            drawPlayer();
+            document.getElementById('score').textContent = score;
+            document.getElementById('health').textContent = Math.max(0, player.health);
+            document.getElementById('shipName').textContent = player.name;
+            if (gamePaused) {
+                ctx.fillStyle = 'rgba(0, 0, 0, 0.7)';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#FFD700';
+                ctx.font = 'bold 32px Arial';
+                ctx.textAlign = 'center';
+                ctx.fillText('PAUSI', canvas.width / 2, canvas.height / 2);
+            }
+        }
+
+        function gameLoop(timestamp) {
+            if (!startTime) startTime = timestamp;
+            elapsedTime = timestamp - startTime; // ms
+            // difficultyFactor grows slowly over time (1 -> 2 in 60s)
+            difficultyFactor = 1 + (elapsedTime / 60000);
+
+            if (!gamePaused && gameActive) {
+                updatePlayer();
+                updateBullets();
+                updateEnemies();
+                spawnEnemy();
+                checkGameOver();
+            }
+            draw();
+            requestAnimationFrame(gameLoop);
+        }
+
+        function startGame() {
+            if (selectedShip) {
+                player.name = selectedShip.name;
+                player.speed = selectedShip.speed;
+                player.health = selectedShip.health;
+                player.damage = selectedShip.damage;
+            }
+            // reset timing/difficulty
+            startTime = null;
+            elapsedTime = 0;
+            difficultyFactor = 1;
+            // ensure game runs via requestAnimationFrame timestamp
+            requestAnimationFrame(gameLoop);
+        }
+    </script>
+</body>
+</html>
